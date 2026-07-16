@@ -1,0 +1,1670 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RiskShield // Merchant Churn Analytics Dashboard</title>
+  <meta name="description" content="An interactive analytics console built to monitor merchant performance, identify churn risk vectors, and execute targeted mitigation strategies.">
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons for elegant graphics -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#f5f3ff',
+              100: '#ede9fe',
+              500: '#8b5cf6',
+              600: '#7c3aed',
+              700: '#6d28d9',
+              900: '#4c1d95',
+            },
+            darkBg: '#090d16',
+            cardDark: 'rgba(17, 24, 39, 0.7)',
+            borderDark: 'rgba(255, 255, 255, 0.08)',
+          },
+          boxShadow: {
+            'glow-purple': '0 0 20px -3px rgba(139, 92, 246, 0.3)',
+            'glow-red': '0 0 20px -3px rgba(239, 68, 68, 0.3)',
+            'glow-amber': '0 0 20px -3px rgba(245, 158, 11, 0.3)',
+            'glow-emerald': '0 0 20px -3px rgba(16, 185, 129, 0.3)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      transition: background-color 0.3s, color 0.3s;
+    }
+    
+    .glass-dark {
+      background: rgba(13, 20, 35, 0.75);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    
+    .glass-light {
+      background: rgba(255, 255, 255, 0.8);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(0, 0, 0, 0.06);
+    }
+    
+    /* Elegant animations */
+    @keyframes slideInRight {
+      from { transform: translateX(100%); }
+      to { transform: translateX(0); }
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .animate-slide-in {
+      animation: slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    
+    .animate-fade-in {
+      animation: fadeIn 0.4s ease-out forwards;
+    }
+
+    .shimmer {
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.05), transparent);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+    }
+
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+
+    /* Custom Switch style */
+    .switch-checkbox:checked + .switch-label {
+      background-color: #8b5cf6;
+    }
+    .switch-checkbox:checked + .switch-label .switch-dot {
+      transform: translateX(1.25rem);
+    }
+  </style>
+</head>
+<body class="bg-darkBg text-slate-100 min-h-screen overflow-x-hidden relative selection:bg-brand-500 selection:text-white">
+
+  <!-- Ambient background glow paths -->
+  <div class="absolute top-[-10%] left-[-10%] w-[500px] h-[500px] rounded-full bg-brand-600/10 blur-[120px] pointer-events-none dark:block hidden"></div>
+  <div class="absolute bottom-[-10%] right-[-10%] w-[600px] h-[600px] rounded-full bg-cyan-600/10 blur-[130px] pointer-events-none dark:block hidden"></div>
+  <div class="absolute top-[30%] right-[10%] w-[450px] h-[450px] rounded-full bg-fuchsia-600/5 blur-[120px] pointer-events-none dark:block hidden"></div>
+
+  <!-- Main Layout Container -->
+  <div class="flex min-h-screen">
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="w-64 border-r border-slate-800 bg-[#0d1321]/90 flex-shrink-0 flex flex-col justify-between hidden md:flex z-20 transition-all duration-300">
+      <div>
+        <!-- Sidebar Brand Logo -->
+        <div class="p-6 border-b border-slate-800 flex items-center gap-3">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-brand-600 to-cyan-500 flex items-center justify-center shadow-lg shadow-brand-500/20">
+            <i data-lucide="shield-alert" class="w-5 h-5 text-white"></i>
+          </div>
+          <div>
+            <h1 class="text-sm font-extrabold tracking-wider bg-clip-text text-transparent bg-gradient-to-r from-white via-slate-100 to-slate-400">RISKSHIELD</h1>
+            <span class="text-[10px] font-semibold text-brand-500 tracking-widest uppercase">Churn Intelligence</span>
+          </div>
+        </div>
+
+        <!-- Sidebar Navigation -->
+        <nav class="p-4 space-y-1.5">
+          <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-semibold transition-all bg-brand-600/10 text-brand-500 border border-brand-500/10 shadow-glow-purple">
+            <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+            <span>Overview Console</span>
+          </a>
+          <a href="#" onclick="showComingSoon('Rule Engine')" class="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 border border-transparent transition-all">
+            <i data-lucide="git-fork" class="w-4 h-4"></i>
+            <span>Risk Rules</span>
+          </a>
+          <a href="#" onclick="showComingSoon('Automated Workflows')" class="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 border border-transparent transition-all">
+            <i data-lucide="zap" class="w-4 h-4"></i>
+            <span>Workflows</span>
+          </a>
+          <a href="#" onclick="showComingSoon('Analytics Reports')" class="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 border border-transparent transition-all">
+            <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+            <span>Reporting</span>
+          </a>
+          <a href="#" onclick="showComingSoon('Alert Center')" class="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 border border-transparent transition-all">
+            <i data-lucide="bell" class="w-4 h-4"></i>
+            <span>System Logs</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Sidebar Footer -->
+      <div class="p-4 border-t border-slate-800 space-y-4">
+        <!-- Quick Stats Summary inside Sidebar -->
+        <div class="p-3.5 bg-slate-900/60 rounded-xl border border-slate-800/80">
+          <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
+            <span>Portfolio Quality</span>
+            <span class="text-emerald-400 font-bold" id="qualityBadge">92.4%</span>
+          </div>
+          <div class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+            <div class="bg-gradient-to-r from-red-500 to-emerald-500 h-full w-[92.4%]" id="qualityBar"></div>
+          </div>
+        </div>
+
+        <!-- User profile panel -->
+        <div class="flex items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-full bg-brand-500 flex items-center justify-center text-white font-bold text-xs ring-2 ring-brand-500/20">
+              DR
+            </div>
+            <div class="overflow-hidden">
+              <p class="text-xs font-semibold text-slate-200 truncate">Divya Raj</p>
+              <p class="text-[10px] text-slate-500 truncate">Portfolio Lead Analyst</p>
+            </div>
+          </div>
+          <button onclick="toggleDarkMode()" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition-colors" title="Toggle Theme">
+            <i data-lucide="sun-moon" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN INTERFACE CANVAS -->
+    <main class="flex-1 flex flex-col min-w-0 overflow-y-auto">
+      
+      <!-- TOP HEADER BAR -->
+      <header class="h-16 border-b border-slate-800 bg-[#0d1321]/50 backdrop-blur-md flex items-center justify-between px-6 z-10 sticky top-0">
+        <div class="flex items-center gap-3">
+          <!-- Mobile Menu Trigger -->
+          <button onclick="toggleMobileSidebar()" class="md:hidden p-2 rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700 transition-colors">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          
+          <div>
+            <h2 class="text-lg font-bold tracking-tight text-white flex items-center gap-2">
+              Merchant Risk Control Console
+              <span class="text-xs bg-brand-500/10 text-brand-400 border border-brand-500/20 px-2 py-0.5 rounded-full font-medium">v1.2.0</span>
+            </h2>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-4">
+          <!-- Search box -->
+          <div class="relative max-w-xs hidden sm:block">
+            <i data-lucide="search" class="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="merchantSearch" oninput="applyFilters()" placeholder="Filter merchants..." class="bg-slate-900/60 border border-slate-800 text-slate-200 placeholder-slate-500 text-xs rounded-lg pl-9 pr-4 py-2 w-56 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all">
+          </div>
+
+          <!-- Quick Action Buttons -->
+          <button onclick="openAddMerchantModal()" class="flex items-center gap-1.5 px-4 py-2 bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 text-white text-xs font-semibold rounded-lg shadow-lg shadow-brand-600/20 active:scale-[0.98] transition-all">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Add Merchant</span>
+          </button>
+          
+          <!-- Quick Status Indicator -->
+          <div class="flex items-center gap-2 px-3 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-xs text-slate-400">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span class="hidden md:inline">Real-time Stream Active</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- VIEWPORT CONTENT -->
+      <div class="p-6 space-y-6 max-w-7xl w-full mx-auto animate-fade-in">
+        
+        <!-- KPI METRICS GRID -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <!-- KPI 1: Total Risk Exposure -->
+          <div class="glass-dark rounded-xl p-5 relative overflow-hidden transition-all duration-300 hover:translate-y-[-2px] hover:shadow-glow-red hover:border-red-500/20 group">
+            <div class="absolute -right-3 -top-3 w-16 h-16 rounded-full bg-red-500/5 group-hover:scale-125 transition-transform duration-300 flex items-center justify-center">
+              <i data-lucide="dollar-sign" class="w-8 h-8 text-red-500/10 group-hover:text-red-500/20"></i>
+            </div>
+            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Risk Exposure</p>
+            <div class="mt-2 flex items-baseline gap-2">
+              <span class="text-2xl font-extrabold text-slate-50 tracking-tight" id="kpiRiskExposure">$0</span>
+              <span class="text-xs font-bold text-red-400 bg-red-500/10 px-1.5 py-0.5 rounded flex items-center gap-0.5" id="exposurePercentage">
+                <i data-lucide="trending-up" class="w-3 h-3"></i> <span>0%</span>
+              </span>
+            </div>
+            <p class="text-[10px] text-slate-500 mt-2">Active volume of Critical & Medium merchants</p>
+          </div>
+
+          <!-- KPI 2: Critical Merchants Count -->
+          <div class="glass-dark rounded-xl p-5 relative overflow-hidden transition-all duration-300 hover:translate-y-[-2px] hover:shadow-glow-amber hover:border-amber-500/20 group">
+            <div class="absolute -right-3 -top-3 w-16 h-16 rounded-full bg-amber-500/5 group-hover:scale-125 transition-transform duration-300 flex items-center justify-center">
+              <i data-lucide="alert-octagon" class="w-8 h-8 text-amber-500/10 group-hover:text-amber-500/20"></i>
+            </div>
+            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Critical Risk Count</p>
+            <div class="mt-2 flex items-baseline gap-2">
+              <span class="text-2xl font-extrabold text-slate-50 tracking-tight" id="kpiCriticalCount">0</span>
+              <span class="text-xs font-medium text-slate-400">Merchants</span>
+            </div>
+            <p class="text-[10px] text-slate-500 mt-2">Score of 60+ requiring urgent interventions</p>
+          </div>
+
+          <!-- KPI 3: Average Churn Risk Score -->
+          <div class="glass-dark rounded-xl p-5 relative overflow-hidden transition-all duration-300 hover:translate-y-[-2px] hover:shadow-glow-purple hover:border-brand-500/20 group">
+            <div class="absolute -right-3 -top-3 w-16 h-16 rounded-full bg-brand-500/5 group-hover:scale-125 transition-transform duration-300 flex items-center justify-center">
+              <i data-lucide="gauge" class="w-8 h-8 text-brand-500/10 group-hover:text-brand-500/20"></i>
+            </div>
+            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Avg Churn Score</p>
+            <div class="mt-2 flex items-baseline gap-2">
+              <span class="text-2xl font-extrabold text-slate-50 tracking-tight" id="kpiAvgScore">0.0</span>
+              <span class="text-xs font-medium text-slate-400">/ 100</span>
+            </div>
+            <p class="text-[10px] text-slate-500 mt-2">Weighted average portfolio churn score</p>
+          </div>
+
+          <!-- KPI 4: Action/Mitigation Rate -->
+          <div class="glass-dark rounded-xl p-5 relative overflow-hidden transition-all duration-300 hover:translate-y-[-2px] hover:shadow-glow-emerald hover:border-emerald-500/20 group">
+            <div class="absolute -right-3 -top-3 w-16 h-16 rounded-full bg-emerald-500/5 group-hover:scale-125 transition-transform duration-300 flex items-center justify-center">
+              <i data-lucide="check-circle-2" class="w-8 h-8 text-emerald-500/10 group-hover:text-emerald-500/20"></i>
+            </div>
+            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Mitigation Rate</p>
+            <div class="mt-2 flex items-baseline gap-2">
+              <span class="text-2xl font-extrabold text-slate-50 tracking-tight" id="kpiMitigationRate">0%</span>
+              <span class="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded flex items-center gap-0.5" id="kpiMitigationCount">
+                0/0
+              </span>
+            </div>
+            <p class="text-[10px] text-slate-500 mt-2">Recommended tasks successfully initiated</p>
+          </div>
+        </div>
+
+        <!-- CHARTS SECTION -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Risk Breakdown Doughnut Chart -->
+          <div class="glass-dark rounded-xl p-5 lg:col-span-1 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-bold text-white flex items-center gap-1.5">
+                  <i data-lucide="pie-chart" class="w-4 h-4 text-brand-500"></i>
+                  Risk Portfolio Mix
+                </h3>
+                <span class="text-[10px] text-slate-400">By Merchant Count</span>
+              </div>
+              <div class="h-[200px] flex items-center justify-center relative">
+                <canvas id="riskDoughnutChart"></canvas>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center text-xs mt-4 pt-4 border-t border-slate-800/80">
+              <div class="p-1">
+                <span class="block w-2.5 h-2.5 rounded-full bg-rose-500 mx-auto mb-1"></span>
+                <span class="text-slate-400 text-[10px]">Critical</span>
+                <strong class="block text-white" id="mixCriticalCount">0</strong>
+              </div>
+              <div class="p-1">
+                <span class="block w-2.5 h-2.5 rounded-full bg-amber-500 mx-auto mb-1"></span>
+                <span class="text-slate-400 text-[10px]">Medium</span>
+                <strong class="block text-white" id="mixMediumCount">0</strong>
+              </div>
+              <div class="p-1">
+                <span class="block w-2.5 h-2.5 rounded-full bg-emerald-500 mx-auto mb-1"></span>
+                <span class="text-slate-400 text-[10px]">Low</span>
+                <strong class="block text-white" id="mixLowCount">0</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Volume Exposure by At-Risk Merchant Bar Chart -->
+          <div class="glass-dark rounded-xl p-5 lg:col-span-2 flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-sm font-bold text-white flex items-center gap-1.5">
+                <i data-lucide="bar-chart-horizontal" class="w-4 h-4 text-cyan-500"></i>
+                Risk Exposure by Merchant
+              </h3>
+              <span class="text-[10px] text-slate-400">Processing Volume vs Churn Score</span>
+            </div>
+            <div class="h-[250px] relative">
+              <canvas id="riskBarChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- FILTER CONTROLS BAR -->
+        <div class="glass-dark rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <!-- Left side: Segment Filters -->
+          <div class="flex flex-wrap items-center gap-3">
+            <!-- Search bar for mobile/tablet -->
+            <div class="relative max-w-xs block sm:hidden w-full">
+              <i data-lucide="search" class="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input type="text" id="merchantSearchMobile" oninput="syncAndFilter()" placeholder="Search merchants..." class="bg-slate-900/60 border border-slate-800 text-slate-200 placeholder-slate-500 text-xs rounded-lg pl-9 pr-4 py-2 w-full focus:outline-none focus:border-brand-500">
+            </div>
+
+            <!-- Risk Level Segment Switch -->
+            <div class="flex bg-slate-900/80 p-1 rounded-lg border border-slate-800">
+              <button onclick="setFilterRisk('All')" id="btnRiskAll" class="px-3.5 py-1.5 rounded-md text-xs font-semibold transition-all bg-brand-600 text-white shadow">
+                All
+              </button>
+              <button onclick="setFilterRisk('Critical')" id="btnRiskCritical" class="px-3.5 py-1.5 rounded-md text-xs font-semibold transition-all text-slate-400 hover:text-white">
+                Critical
+              </button>
+              <button onclick="setFilterRisk('Medium')" id="btnRiskMedium" class="px-3.5 py-1.5 rounded-md text-xs font-semibold transition-all text-slate-400 hover:text-white">
+                Medium
+              </button>
+              <button onclick="setFilterRisk('Low')" id="btnRiskLow" class="px-3.5 py-1.5 rounded-md text-xs font-semibold transition-all text-slate-400 hover:text-white">
+                Low
+              </button>
+            </div>
+
+            <!-- Tier Select Dropdown -->
+            <div class="flex items-center gap-2">
+              <label for="filterTier" class="text-xs text-slate-400 font-medium hidden sm:inline">Tier:</label>
+              <select id="filterTier" onchange="applyFilters()" class="bg-slate-900 border border-slate-800 rounded-lg text-xs text-slate-300 px-3 py-1.5 focus:outline-none focus:border-brand-500 cursor-pointer">
+                <option value="All">All Tiers</option>
+                <option value="Enterprise">Enterprise</option>
+                <option value="Mid-Market">Mid-Market</option>
+                <option value="SMB">SMB</option>
+              </select>
+            </div>
+            
+            <!-- Risk Trigger Filter -->
+            <div class="flex items-center gap-2">
+              <label for="filterTrigger" class="text-xs text-slate-400 font-medium hidden sm:inline">Trigger:</label>
+              <select id="filterTrigger" onchange="applyFilters()" class="bg-slate-900 border border-slate-800 rounded-lg text-xs text-slate-300 px-3 py-1.5 focus:outline-none focus:border-brand-500 cursor-pointer">
+                <option value="All">All Triggers</option>
+                <option value="Chargeback">Chargebacks</option>
+                <option value="Volume">Volume Drops</option>
+                <option value="Inactivity">Inactivity</option>
+                <option value="Refund">Refund Rates</option>
+                <option value="Tickets">Open Tickets</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Right side: Utility / Reset Control -->
+          <div class="flex items-center gap-3 justify-end">
+            <!-- Showing total counts -->
+            <span class="text-xs text-slate-400" id="filteredCountText">Showing 0 of 0 merchants</span>
+            
+            <button onclick="resetMockData()" class="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 text-slate-300 hover:text-white text-xs font-medium rounded-lg transition-colors" title="Reload Mock Data">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              <span class="hidden md:inline">Reset Baseline</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- MAIN DATA TABLE CARD -->
+        <div class="glass-dark rounded-xl overflow-hidden border border-slate-800/80">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-900/60 border-b border-slate-800 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                  <th onclick="toggleSort('name')" class="py-4 px-5 cursor-pointer select-none hover:text-white transition-colors group">
+                    <div class="flex items-center gap-1">
+                      <span>Merchant</span>
+                      <i data-lucide="arrow-up-down" class="w-3.5 h-3.5 opacity-60 group-hover:opacity-100 transition-opacity"></i>
+                    </div>
+                  </th>
+                  <th onclick="toggleSort('score')" class="py-4 px-5 cursor-pointer select-none hover:text-white transition-colors group">
+                    <div class="flex items-center gap-1">
+                      <span>Risk Level & Score</span>
+                      <i data-lucide="arrow-up-down" class="w-3.5 h-3.5 opacity-60 group-hover:opacity-100 transition-opacity"></i>
+                    </div>
+                  </th>
+                  <th onclick="toggleSort('volume')" class="py-4 px-5 cursor-pointer select-none hover:text-white transition-colors group">
+                    <div class="flex items-center gap-1">
+                      <span>Monthly Vol (MoM)</span>
+                      <i data-lucide="arrow-up-down" class="w-3.5 h-3.5 opacity-60 group-hover:opacity-100 transition-opacity"></i>
+                    </div>
+                  </th>
+                  <th class="py-4 px-5">Risk Metrics Indicators</th>
+                  <th class="py-4 px-5">Primary Trigger</th>
+                  <th class="py-4 px-5 text-right">Recommended Mitigation</th>
+                </tr>
+              </thead>
+              <tbody id="merchantTableBody" class="divide-y divide-slate-800/50 text-xs">
+                <!-- Dynamic Rows Generated via JavaScript -->
+              </tbody>
+            </table>
+          </div>
+          
+          <!-- Empty State View -->
+          <div id="tableEmptyState" class="hidden flex-col items-center justify-center p-12 text-center text-slate-500">
+            <i data-lucide="ban" class="w-12 h-12 text-slate-600 mb-3 animate-pulse"></i>
+            <h4 class="text-sm font-semibold text-slate-400">No Merchants Found</h4>
+            <p class="text-xs max-w-xs mt-1">Try loosening your search query, selecting another risk segment, or adding a new merchant manually.</p>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- FOOTER -->
+      <footer class="mt-auto py-6 border-t border-slate-900 text-center text-xs text-slate-500 bg-[#070b13]">
+        <p>&copy; 2026 RiskShield Dashboard. Designed for High-Performance Portfolio Health Operations.</p>
+      </footer>
+    </main>
+
+  </div>
+
+  <!-- ADD MERCHANT OVERLAY MODAL -->
+  <div id="addMerchantModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center opacity-0 pointer-events-none transition-all duration-300">
+    <div class="glass-dark rounded-xl w-full max-w-lg p-6 mx-4 relative border border-slate-800/80 shadow-2xl animate-fade-in">
+      <button onclick="closeAddMerchantModal()" class="absolute right-4 top-4 p-1.5 rounded-lg bg-slate-900 text-slate-400 hover:text-white hover:bg-slate-800 transition-colors">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+
+      <div class="flex items-center gap-2 mb-4">
+        <div class="w-7 h-7 rounded bg-brand-500/10 text-brand-400 flex items-center justify-center">
+          <i data-lucide="plus-circle" class="w-4.5 h-4.5"></i>
+        </div>
+        <h3 class="text-base font-bold text-white">Enroll New Merchant Segment</h3>
+      </div>
+      <p class="text-xs text-slate-400 mb-6">Input transaction profiles below to automatically trigger Churn Risk score projection and select recommendations.</p>
+
+      <form id="addMerchantForm" onsubmit="submitAddMerchant(event)" class="space-y-4">
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1" for="newMerchantName">Merchant Name *</label>
+            <input type="text" id="newMerchantName" required placeholder="e.g., Nexus Labs" class="w-full bg-slate-900 border border-slate-800 text-slate-200 text-xs rounded-lg p-2.5 focus:outline-none focus:border-brand-500">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1" for="newMerchantTier">Merchant Tier *</label>
+            <select id="newMerchantTier" required class="w-full bg-slate-900 border border-slate-800 text-slate-200 text-xs rounded-lg p-2.5 focus:outline-none focus:border-brand-500 cursor-pointer">
+              <option value="Enterprise">Enterprise</option>
+              <option value="Mid-Market" selected>Mid-Market</option>
+              <option value="SMB">SMB</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1" for="newMerchantVol">Monthly Volume ($) *</label>
+            <input type="number" id="newMerchantVol" required min="0" placeholder="e.g., 85000" class="w-full bg-slate-900 border border-slate-800 text-slate-200 text-xs rounded-lg p-2.5 focus:outline-none focus:border-brand-500">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1" for="newMerchantMom">MoM Vol Change (%) *</label>
+            <input type="number" id="newMerchantMom" required step="0.1" placeholder="e.g., -25.4" class="w-full bg-slate-900 border border-slate-800 text-slate-200 text-xs rounded-lg p-2.5 focus:outline-none focus:border-brand-500">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-[10px] font-semibold text-slate-300 mb-1" for="newMerchantCbr">Chargebacks (%) *</label>
+            <input type="number" id="newMerchantCbr" required step="0.01" min="0" max="100" placeholder="0.75" class="w-full bg-slate-900 border border-slate-800 text-slate-200 text-xs rounded-lg p-2.5 focus:outline-none focus:border-brand-500">
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold text-slate-300 mb-1" for="newMerchantRfr">Refund Rate (%) *</label>
+            <input type="number" id="newMerchantRfr" required step="0.01" min="0" max="100" placeholder="2.3" class="w-full bg-slate-900 border border-slate-800 text-slate-200 text-xs rounded-lg p-2.5 focus:outline-none focus:border-brand-500">
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold text-slate-300 mb-1" for="newMerchantTickets">Open Tickets *</label>
+            <input type="number" id="newMerchantTickets" required min="0" placeholder="3" class="w-full bg-slate-900 border border-slate-800 text-slate-200 text-xs rounded-lg p-2.5 focus:outline-none focus:border-brand-500">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1" for="newMerchantLogin">Days Since Last Login *</label>
+          <input type="number" id="newMerchantLogin" required min="0" placeholder="10" class="w-full bg-slate-900 border border-slate-800 text-slate-200 text-xs rounded-lg p-2.5 focus:outline-none focus:border-brand-500">
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-800/80">
+          <button type="button" onclick="closeAddMerchantModal()" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-slate-300 text-xs font-semibold rounded-lg border border-slate-800 transition-colors">
+            Cancel
+          </button>
+          <button type="submit" class="px-5 py-2 bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold rounded-lg shadow-lg shadow-brand-600/20 transition-all">
+            Process & Enroll
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- DETAILS SHEET DRAWER -->
+  <div id="detailsDrawer" class="fixed inset-y-0 right-0 w-full sm:w-[480px] bg-slate-950/95 border-l border-slate-800 z-50 transform translate-x-full transition-transform duration-300 shadow-2xl overflow-y-auto flex flex-col justify-between">
+    <!-- Header -->
+    <div>
+      <div class="p-6 border-b border-slate-800 flex items-center justify-between bg-slate-900/40">
+        <div class="flex items-center gap-2.5">
+          <div id="drawerTierBadge" class="px-2 py-0.5 rounded text-[10px] font-bold">SMB</div>
+          <h3 id="drawerName" class="text-base font-extrabold text-white">Merchant Name</h3>
+        </div>
+        <button onclick="closeDetailsDrawer()" class="p-1.5 rounded-lg bg-slate-900 text-slate-400 hover:text-white hover:bg-slate-800 transition-colors">
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Content Panel -->
+      <div class="p-6 space-y-6">
+        <!-- Churn Risk Assessment Gauge Card -->
+        <div class="glass-dark rounded-xl p-5 border border-slate-800 relative overflow-hidden">
+          <div class="absolute top-0 right-0 w-24 h-24 rounded-full filter blur-[40px] opacity-20" id="drawerRiskBlob"></div>
+          <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Risk Assessment Score</span>
+          <div class="flex items-center gap-4 mt-2">
+            <span class="text-4xl font-black text-white" id="drawerScore">0</span>
+            <div>
+              <span id="drawerRiskBadge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold">Low</span>
+              <p class="text-[10px] text-slate-500 mt-1">Cap score at 100 points maximum</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Metrics Breakdowns -->
+        <div class="space-y-4">
+          <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+            <i data-lucide="gauge" class="w-4 h-4 text-brand-500"></i>
+            Key Metrics Metrics Analysis
+          </h4>
+
+          <!-- Metric Item 1: MoM Vol Change -->
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span class="text-slate-400">MoM processing Volume Change</span>
+              <strong id="drawerMomText" class="text-white">-24%</strong>
+            </div>
+            <div class="w-full bg-slate-900 h-2 rounded-full overflow-hidden">
+              <div id="drawerMomBar" class="h-full bg-rose-500" style="width: 24%"></div>
+            </div>
+            <div class="flex justify-between text-[9px] text-slate-600">
+              <span>Stable (>=0%)</span>
+              <span>Warning (&lt;-10%)</span>
+              <span>Critical (&lt;-30%)</span>
+            </div>
+          </div>
+
+          <!-- Metric Item 2: Chargeback Rate -->
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span class="text-slate-400">Chargeback Transaction Rate</span>
+              <strong id="drawerCbrText" class="text-white">1.82%</strong>
+            </div>
+            <div class="w-full bg-slate-900 h-2 rounded-full overflow-hidden">
+              <div id="drawerCbrBar" class="h-full bg-rose-500" style="width: 60%"></div>
+            </div>
+            <div class="flex justify-between text-[9px] text-slate-600">
+              <span>Safe (&lt;1.0%)</span>
+              <span>Elevated (&gt;=1.0%)</span>
+              <span>Card Brand Fine (&gt;=1.5%)</span>
+            </div>
+          </div>
+
+          <!-- Metric Item 3: Refund Rate -->
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span class="text-slate-400">Customer Refund Rate</span>
+              <strong id="drawerRfrText" class="text-white">4.12%</strong>
+            </div>
+            <div class="w-full bg-slate-900 h-2 rounded-full overflow-hidden">
+              <div id="drawerRfrBar" class="h-full bg-amber-500" style="width: 40%"></div>
+            </div>
+            <div class="flex justify-between text-[9px] text-slate-600">
+              <span>Healthy (&lt;3.0%)</span>
+              <span>Elevated (&gt;=3.0%)</span>
+              <span>Critical Risk (&gt;=5.0%)</span>
+            </div>
+          </div>
+
+          <!-- Metric Item 4: Open Tickets -->
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span class="text-slate-400">Open Service Support Tickets</span>
+              <strong id="drawerTicketsText" class="text-white">11 Tickets</strong>
+            </div>
+            <div class="w-full bg-slate-900 h-2 rounded-full overflow-hidden">
+              <div id="drawerTicketsBar" class="h-full bg-rose-500" style="width: 80%"></div>
+            </div>
+            <div class="flex justify-between text-[9px] text-slate-600">
+              <span>Normal (&lt;4)</span>
+              <span>Elevated (&gt;=4)</span>
+              <span>Backlog Alert (&gt;=8)</span>
+            </div>
+          </div>
+
+          <!-- Metric Item 5: Days Inactive -->
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span class="text-slate-400">Platform Inactivity Period</span>
+              <strong id="drawerInactivityText" class="text-white">12 Days</strong>
+            </div>
+            <div class="w-full bg-slate-900 h-2 rounded-full overflow-hidden">
+              <div id="drawerInactivityBar" class="h-full bg-emerald-500" style="width: 30%"></div>
+            </div>
+            <div class="flex justify-between text-[9px] text-slate-600">
+              <span>Active (&lt;14 days)</span>
+              <span>Warning (&gt;=14 days)</span>
+              <span>Stale (&gt;=30 days)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Risk Trigger Reason -->
+        <div class="glass-dark rounded-xl p-4 border border-slate-800 space-y-2">
+          <span class="text-[10px] text-brand-400 font-bold uppercase tracking-wider">Determined Risk Vector</span>
+          <h5 id="drawerTriggerTitle" class="text-sm font-bold text-white">Trigger Title</h5>
+          <p id="drawerTriggerDesc" class="text-xs text-slate-400">Assessment of specific metric triggers impacting merchant churn potential.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Actions Panel -->
+    <div class="p-6 border-t border-slate-800 bg-[#0d1321]/50 space-y-3">
+      <div id="drawerActionBtnArea">
+        <!-- Replaced dynamically with action buttons -->
+      </div>
+      <button onclick="closeDetailsDrawer()" class="w-full py-2 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white font-semibold rounded-lg border border-slate-800 text-xs transition-colors">
+        Close Sheet View
+      </button>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION STACK -->
+  <div id="toastStack" class="fixed bottom-6 right-6 z-50 flex flex-col gap-2 max-w-sm w-full"></div>
+
+  <!-- MOBILE NAVIGATION DRAWER -->
+  <div id="mobileSidebar" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-40 md:hidden opacity-0 pointer-events-none transition-all duration-300">
+    <div class="w-64 bg-[#0d1321] h-full p-6 border-r border-slate-800 flex flex-col justify-between transform -translate-x-full transition-transform duration-300" id="mobileSidebarContent">
+      <div>
+        <div class="flex items-center justify-between mb-8">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-brand-600 to-cyan-500 flex items-center justify-center">
+              <i data-lucide="shield-alert" class="w-5 h-5 text-white"></i>
+            </div>
+            <div>
+              <h1 class="text-xs font-black tracking-wider text-white">RISKSHIELD</h1>
+              <span class="text-[9px] font-bold text-brand-500 uppercase">Churn Intelligence</span>
+            </div>
+          </div>
+          <button onclick="toggleMobileSidebar()" class="p-1 rounded bg-slate-900 text-slate-400 hover:text-white">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <nav class="space-y-2">
+          <a href="#" onclick="toggleMobileSidebar()" class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-xs font-bold bg-brand-600/10 text-brand-500 border border-brand-500/10">
+            <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+            <span>Overview Console</span>
+          </a>
+          <a href="#" onclick="showComingSoon('Rule Engine'); toggleMobileSidebar()" class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200">
+            <i data-lucide="git-fork" class="w-4 h-4"></i>
+            <span>Risk Rules</span>
+          </a>
+          <a href="#" onclick="showComingSoon('Automated Workflows'); toggleMobileSidebar()" class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200">
+            <i data-lucide="zap" class="w-4 h-4"></i>
+            <span>Workflows</span>
+          </a>
+          <a href="#" onclick="showComingSoon('Analytics Reports'); toggleMobileSidebar()" class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200">
+            <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+            <span>Reporting</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="border-t border-slate-800 pt-4 space-y-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-full bg-brand-500 flex items-center justify-center text-white font-bold text-xs">
+              DR
+            </div>
+            <div>
+              <p class="text-xs font-bold text-slate-200">Divya Raj</p>
+              <p class="text-[9px] text-slate-500">Portfolio Lead Analyst</p>
+            </div>
+          </div>
+          <button onclick="toggleDarkMode(); toggleMobileSidebar()" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white" title="Toggle Theme">
+            <i data-lucide="sun-moon" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- JAVASCRIPT STATE ENGINE -->
+  <script>
+    // BASELINE MOCK DATA SET
+    const DEFAULT_MERCHANTS = [
+      {
+        id: "m-1",
+        name: "Acme Corporation",
+        tier: "Enterprise",
+        monthlyVolume: 420000,
+        momChange: -35.2,
+        chargebackRate: 1.84,
+        refundRate: 4.62,
+        openTickets: 12,
+        daysSinceLogin: 15,
+        actionExecuted: false,
+        ticketId: null
+      },
+      {
+        id: "m-2",
+        name: "Nova Retail Group",
+        tier: "Mid-Market",
+        monthlyVolume: 125000,
+        momChange: -10.5,
+        chargebackRate: 2.15,
+        refundRate: 2.45,
+        openTickets: 3,
+        daysSinceLogin: 2,
+        actionExecuted: false,
+        ticketId: null
+      },
+      {
+        id: "m-3",
+        name: "Apex Global Logistics",
+        tier: "Enterprise",
+        monthlyVolume: 850000,
+        momChange: 5.1,
+        chargebackRate: 0.18,
+        refundRate: 0.75,
+        openTickets: 1,
+        daysSinceLogin: 45,
+        actionExecuted: false,
+        ticketId: null
+      },
+      {
+        id: "m-4",
+        name: "Brite Wear eCommerce",
+        tier: "SMB",
+        monthlyVolume: 48000,
+        momChange: -5.4,
+        chargebackRate: 0.52,
+        refundRate: 8.42,
+        openTickets: 8,
+        daysSinceLogin: 4,
+        actionExecuted: false,
+        ticketId: null
+      },
+      {
+        id: "m-5",
+        name: "Zenith Tech Solutions",
+        tier: "Mid-Market",
+        monthlyVolume: 185000,
+        momChange: -3.0,
+        chargebackRate: 0.42,
+        refundRate: 1.15,
+        openTickets: 0,
+        daysSinceLogin: 29,
+        actionExecuted: false,
+        ticketId: null
+      },
+      {
+        id: "m-6",
+        name: "eStore Express LLC",
+        tier: "SMB",
+        monthlyVolume: 22000,
+        momChange: -62.4,
+        chargebackRate: 0.08,
+        refundRate: 0.40,
+        openTickets: 15,
+        daysSinceLogin: 18,
+        actionExecuted: false,
+        ticketId: null
+      }
+    ];
+
+    // STATE VARIABLE INSTANCES
+    let merchants = [];
+    let filterRisk = 'All'; // 'All' | 'Critical' | 'Medium' | 'Low'
+    let currentSortField = 'score'; // 'name' | 'score' | 'volume'
+    let currentSortOrder = 'desc'; // 'asc' | 'desc'
+    let activeDrawerId = null;
+
+    // Charts references
+    let riskDoughnutChart = null;
+    let riskBarChart = null;
+
+    // SCORING ENGINE FUNCTIONS
+    function getMerchantScore(m) {
+      let score = 0;
+      
+      // 1. MoM Volume Change
+      if (m.momChange <= -30) {
+        score += 40;
+      } else if (m.momChange <= -10) {
+        score += 20;
+      }
+      
+      // 2. Chargeback Rate
+      if (m.chargebackRate >= 1.5) {
+        score += 30;
+      } else if (m.chargebackRate >= 1.0) {
+        score += 15;
+      }
+      
+      // 3. Refund Rate
+      if (m.refundRate >= 5.0) {
+        score += 15;
+      } else if (m.refundRate >= 3.0) {
+        score += 8;
+      }
+      
+      // 4. Open Tickets
+      if (m.openTickets >= 8) {
+        score += 15;
+      } else if (m.openTickets >= 4) {
+        score += 8;
+      }
+      
+      // 5. Days Since Last Login
+      if (m.daysSinceLogin >= 30) {
+        score += 20;
+      } else if (m.daysSinceLogin >= 14) {
+        score += 10;
+      }
+      
+      return Math.min(score, 100);
+    }
+
+    function getMerchantRiskLevel(score) {
+      if (score >= 60) return 'Critical';
+      if (score >= 30) return 'Medium';
+      return 'Low';
+    }
+
+    function getMerchantRiskMetadata(m) {
+      const score = getMerchantScore(m);
+      const level = getMerchantRiskLevel(score);
+      
+      // Deterministic Decision Matrix for Triggers & Action Recommendations
+      if (m.chargebackRate >= 1.5) {
+        return {
+          score,
+          level,
+          trigger: `Card Brand Threshold Breach (${m.chargebackRate}%)`,
+          recommendation: "Launch Chargeback Mitigation Plan",
+          triggerDesc: `Merchant's chargeback rate of ${m.chargebackRate}% exceeds the safe network brand threshold of 1.0%. Immediate mitigation is required to avoid card schemes fines.`
+        };
+      }
+      if (m.momChange <= -30) {
+        return {
+          score,
+          level,
+          trigger: `Critical Vol Collapse (${m.momChange}%)`,
+          recommendation: "Schedule Executive QBR & Support Call",
+          triggerDesc: `Month-over-month processing volume dropped by ${m.momChange}%. This is a strong indicator of platform leakage, vendor displacement, or technical integration failure.`
+        };
+      }
+      if (m.openTickets >= 8) {
+        return {
+          score,
+          level,
+          trigger: `Customer Support Backlog (${m.openTickets} Tickets)`,
+          recommendation: "Escalate to Senior Account Manager",
+          triggerDesc: `Merchant currently has ${m.openTickets} unresolved customer care tickets. Accumulating backlog creates product friction and severely impacts merchant happiness.`
+        };
+      }
+      if (m.daysSinceLogin >= 30) {
+        return {
+          score,
+          level,
+          trigger: `Critical Inactivity (${m.daysSinceLogin} Days)`,
+          recommendation: "Trigger Re-engagement Sequence",
+          triggerDesc: `Merchant has not logged into the portal control center for ${m.daysSinceLogin} days, indicating lack of alignment or switch of payment routing.`
+        };
+      }
+      if (m.refundRate >= 5.0) {
+        return {
+          score,
+          level,
+          trigger: `Extremely High Refund Rate (${m.refundRate}%)`,
+          recommendation: "Initiate Product Integration Audit",
+          triggerDesc: `Customer refund rate of ${m.refundRate}% points to user experience friction, merchant product inventory issues, or checkout integration defects.`
+        };
+      }
+      if (m.momChange <= -10) {
+        return {
+          score,
+          level,
+          trigger: `Volume Reduction Trend (${m.momChange}%)`,
+          recommendation: "Send Pricing Optimization Analysis",
+          triggerDesc: `A volume decline of ${m.momChange}% indicates moderate churn warning signs. Providing optimized processing fees can assist in retention.`
+        };
+      }
+      if (m.chargebackRate >= 1.0) {
+        return {
+          score,
+          level,
+          trigger: `Elevated Chargebacks (${m.chargebackRate}%)`,
+          recommendation: "Deploy Verification Alert Systems",
+          triggerDesc: `Chargeback rate of ${m.chargebackRate}% is elevated. Enabling fraud tools and 3D Secure verification will help lower disputation rates.`
+        };
+      }
+      
+      return {
+        score,
+        level,
+        trigger: "Normal Operating Parameters",
+        recommendation: "Perform Semi-Annual Account Review",
+        triggerDesc: "Metrics are within healthy ranges. Routine account reviews will maintain long-term alignment and uncover expansion opportunities."
+      };
+    }
+
+    // INITIALIZATION FUNCTION
+    window.addEventListener('DOMContentLoaded', () => {
+      // Setup default mock values
+      const stored = localStorage.getItem('riskshield_merchants');
+      if (stored) {
+        try {
+          merchants = JSON.parse(stored);
+        } catch (e) {
+          merchants = [...DEFAULT_MERCHANTS];
+        }
+      } else {
+        merchants = [...DEFAULT_MERCHANTS];
+      }
+      
+      lucide.createIcons();
+      initCharts();
+      updateDashboardData();
+    });
+
+    // CHARTS RENDERING ENGINE
+    function initCharts() {
+      // Risk Doughnut Chart
+      const doughnutCtx = document.getElementById('riskDoughnutChart').getContext('2d');
+      riskDoughnutChart = new Chart(doughnutCtx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Critical', 'Medium', 'Low'],
+          datasets: [{
+            data: [0, 0, 0],
+            backgroundColor: [
+              'rgba(239, 68, 68, 0.85)',  // Red
+              'rgba(245, 158, 11, 0.85)', // Amber
+              'rgba(16, 185, 129, 0.85)' // Emerald
+            ],
+            borderColor: [
+              'rgba(239, 68, 68, 1)',
+              'rgba(245, 158, 11, 1)',
+              'rgba(16, 185, 129, 1)'
+            ],
+            borderWidth: 1.5,
+            hoverOffset: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false }
+          },
+          cutout: '72%'
+        }
+      });
+
+      // Risk Bar Chart (Exposure by Merchant)
+      const barCtx = document.getElementById('riskBarChart').getContext('2d');
+      riskBarChart = new Chart(barCtx, {
+        type: 'bar',
+        data: {
+          labels: [],
+          datasets: [{
+            label: 'Monthly Processing Volume ($)',
+            data: [],
+            backgroundColor: [],
+            borderColor: [],
+            borderWidth: 1,
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            y: {
+              grid: { color: 'rgba(255, 255, 255, 0.05)' },
+              ticks: {
+                color: '#94a3b8',
+                font: { size: 10 },
+                callback: function(val) {
+                  return '$' + (val / 1000) + 'k';
+                }
+              }
+            },
+            x: {
+              grid: { display: false },
+              ticks: {
+                color: '#94a3b8',
+                font: { size: 9 }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // UPDATE AND SYNC DATA PLATFORM
+    function updateDashboardData() {
+      // 1. Save data locally
+      localStorage.setItem('riskshield_merchants', JSON.stringify(merchants));
+      
+      // Calculate Metrics for KPIs
+      let totalRiskExposure = 0;
+      let criticalCount = 0;
+      let mediumCount = 0;
+      let lowCount = 0;
+      let totalScores = 0;
+      let actionsExecutedCount = 0;
+
+      merchants.forEach(m => {
+        const meta = getMerchantRiskMetadata(m);
+        totalScores += meta.score;
+        
+        if (meta.level === 'Critical') {
+          criticalCount++;
+          totalRiskExposure += m.monthlyVolume;
+        } else if (meta.level === 'Medium') {
+          mediumCount++;
+          totalRiskExposure += m.monthlyVolume;
+        } else {
+          lowCount++;
+        }
+
+        if (m.actionExecuted) {
+          actionsExecutedCount++;
+        }
+      });
+
+      const avgScore = merchants.length ? (totalScores / merchants.length) : 0;
+      const totalPortfolioVolume = merchants.reduce((acc, curr) => acc + curr.monthlyVolume, 0);
+      const exposurePercentVal = totalPortfolioVolume ? ((totalRiskExposure / totalPortfolioVolume) * 100).toFixed(1) : 0;
+
+      // Update KPI nodes
+      document.getElementById('kpiRiskExposure').innerText = formatCurrency(totalRiskExposure);
+      document.getElementById('exposurePercentage').querySelector('span').innerText = `${exposurePercentVal}%`;
+      document.getElementById('kpiCriticalCount').innerText = criticalCount;
+      document.getElementById('kpiAvgScore').innerText = avgScore.toFixed(1);
+      
+      // Mitigation Rate display
+      const mitigationRate = merchants.length ? Math.round((actionsExecutedCount / merchants.length) * 100) : 0;
+      document.getElementById('kpiMitigationRate').innerText = `${mitigationRate}%`;
+      document.getElementById('kpiMitigationCount').innerText = `${actionsExecutedCount} / ${merchants.length}`;
+
+      // Update Doughnut Mix Card numbers
+      document.getElementById('mixCriticalCount').innerText = criticalCount;
+      document.getElementById('mixMediumCount').innerText = mediumCount;
+      document.getElementById('mixLowCount').innerText = lowCount;
+
+      // Update Portfolio Quality Badge in Sidebar
+      const qualityScore = (100 - avgScore).toFixed(1);
+      document.getElementById('qualityBadge').innerText = `${qualityScore}%`;
+      document.getElementById('qualityBar').style.width = `${qualityScore}%`;
+
+      // Update Charts
+      updateCharts(criticalCount, mediumCount, lowCount);
+
+      // Render Table Data
+      renderTable();
+    }
+
+    function updateCharts(crit, med, low) {
+      if (!riskDoughnutChart || !riskBarChart) return;
+
+      // Update doughnut data
+      riskDoughnutChart.data.datasets[0].data = [crit, med, low];
+      riskDoughnutChart.update();
+
+      // Update bar data: Sort merchants by volume to show risk exposure
+      const atRiskMerchants = merchants
+        .map(m => ({
+          name: m.name,
+          volume: m.monthlyVolume,
+          meta: getMerchantRiskMetadata(m)
+        }))
+        .sort((a, b) => b.volume - a.volume);
+
+      riskBarChart.data.labels = atRiskMerchants.map(m => m.name.substring(0, 14) + (m.name.length > 14 ? '..' : ''));
+      riskBarChart.data.datasets[0].data = atRiskMerchants.map(m => m.volume);
+      
+      // Dynamic colors matching their respective risk level
+      riskBarChart.data.datasets[0].backgroundColor = atRiskMerchants.map(m => {
+        if (m.meta.level === 'Critical') return 'rgba(239, 68, 68, 0.7)';
+        if (m.meta.level === 'Medium') return 'rgba(245, 158, 11, 0.7)';
+        return 'rgba(16, 185, 129, 0.7)';
+      });
+      riskBarChart.data.datasets[0].borderColor = atRiskMerchants.map(m => {
+        if (m.meta.level === 'Critical') return 'rgba(239, 68, 68, 1)';
+        if (m.meta.level === 'Medium') return 'rgba(245, 158, 11, 1)';
+        return 'rgba(16, 185, 129, 1)';
+      });
+
+      riskBarChart.update();
+    }
+
+    // UTILITY RENDER HELPER
+    function formatCurrency(amount) {
+      return new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency: 'USD',
+        maximumFractionDigits: 0
+      }).format(amount);
+    }
+
+    // MAIN FILTER LOGIC
+    function syncAndFilter() {
+      // Sync search input for mobile and desktop
+      const val = document.getElementById('merchantSearchMobile').value;
+      document.getElementById('merchantSearch').value = val;
+      applyFilters();
+    }
+
+    function setFilterRisk(level) {
+      filterRisk = level;
+      
+      // Update UI classes
+      const btns = ['btnRiskAll', 'btnRiskCritical', 'btnRiskMedium', 'btnRiskLow'];
+      btns.forEach(btnId => {
+        const btn = document.getElementById(btnId);
+        if (btnId === `btnRisk${level}`) {
+          btn.className = "px-3.5 py-1.5 rounded-md text-xs font-semibold transition-all bg-brand-600 text-white shadow";
+        } else {
+          btn.className = "px-3.5 py-1.5 rounded-md text-xs font-semibold transition-all text-slate-400 hover:text-white";
+        }
+      });
+
+      applyFilters();
+    }
+
+    function applyFilters() {
+      renderTable();
+    }
+
+    // RENDER TABLE FUNCTION
+    function renderTable() {
+      const searchVal = document.getElementById('merchantSearch').value.toLowerCase();
+      const tierVal = document.getElementById('filterTier').value;
+      const triggerVal = document.getElementById('filterTrigger').value;
+      
+      const tbody = document.getElementById('merchantTableBody');
+      tbody.innerHTML = '';
+
+      // Filter logic execution
+      let filtered = merchants.filter(m => {
+        const meta = getMerchantRiskMetadata(m);
+        
+        // 1. Search Query
+        const matchSearch = m.name.toLowerCase().includes(searchVal);
+        
+        // 2. Risk Level Tab
+        const matchRisk = (filterRisk === 'All' || meta.level === filterRisk);
+        
+        // 3. Tier Dropdown
+        const matchTier = (tierVal === 'All' || m.tier === tierVal);
+
+        // 4. Trigger Category Dropdown
+        let matchTrigger = true;
+        if (triggerVal !== 'All') {
+          if (triggerVal === 'Chargeback') matchTrigger = m.chargebackRate >= 1.0;
+          else if (triggerVal === 'Volume') matchTrigger = m.momChange <= -10;
+          else if (triggerVal === 'Inactivity') matchTrigger = m.daysSinceLogin >= 14;
+          else if (triggerVal === 'Refund') matchTrigger = m.refundRate >= 3.0;
+          else if (triggerVal === 'Tickets') matchTrigger = m.openTickets >= 4;
+        }
+
+        return matchSearch && matchRisk && matchTier && matchTrigger;
+      });
+
+      // Show/Hide Empty State
+      const emptyState = document.getElementById('tableEmptyState');
+      if (filtered.length === 0) {
+        emptyState.classList.remove('hidden');
+        emptyState.classList.add('flex');
+      } else {
+        emptyState.classList.remove('flex');
+        emptyState.classList.add('hidden');
+      }
+
+      // Sync count text
+      document.getElementById('filteredCountText').innerText = `Showing ${filtered.length} of ${merchants.length} merchants`;
+
+      // Apply sorting on filtered data
+      filtered.sort((a, b) => {
+        let valA, valB;
+        
+        if (currentSortField === 'name') {
+          valA = a.name.toLowerCase();
+          valB = b.name.toLowerCase();
+        } else if (currentSortField === 'score') {
+          valA = getMerchantScore(a);
+          valB = getMerchantScore(b);
+        } else if (currentSortField === 'volume') {
+          valA = a.monthlyVolume;
+          valB = b.monthlyVolume;
+        }
+
+        if (valA < valB) return currentSortOrder === 'asc' ? -1 : 1;
+        if (valA > valB) return currentSortOrder === 'asc' ? 1 : -1;
+        return 0;
+      });
+
+      // Build Table Rows DOM
+      filtered.forEach(m => {
+        const meta = getMerchantRiskMetadata(m);
+        const tr = document.createElement('tr');
+        tr.className = "hover:bg-slate-900/40 transition-colors border-b border-slate-800/40 animate-fade-in group";
+        
+        // Tier Class
+        let tierColor = 'bg-slate-800 text-slate-300';
+        if (m.tier === 'Enterprise') tierColor = 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/20';
+        else if (m.tier === 'Mid-Market') tierColor = 'bg-brand-500/10 text-brand-400 border border-brand-500/20';
+        
+        // Risk Class
+        let riskColor = '';
+        if (meta.level === 'Critical') riskColor = 'bg-red-500/10 text-red-400 border border-red-500/20 shadow-glow-red';
+        else if (meta.level === 'Medium') riskColor = 'bg-amber-500/10 text-amber-400 border border-amber-500/20 shadow-glow-amber';
+        else riskColor = 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shadow-glow-emerald';
+
+        // MoM Change layout
+        const momIsNegative = m.momChange < 0;
+        const momColor = momIsNegative ? 'text-red-400' : 'text-emerald-400';
+        const momIcon = momIsNegative ? 'arrow-down-right' : 'arrow-up-right';
+
+        // Action button rendering
+        let actionBtnHTML = '';
+        if (m.actionExecuted) {
+          actionBtnHTML = `
+            <div class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[11px] font-bold shadow-glow-emerald">
+              <i data-lucide="check" class="w-3.5 h-3.5"></i>
+              <span>Ticket Created</span>
+            </div>
+          `;
+        } else {
+          actionBtnHTML = `
+            <button onclick="executeAction('${m.id}', event)" class="px-3.5 py-1.5 bg-brand-600/90 hover:bg-brand-500 text-white font-semibold text-[11px] rounded-lg transition-all hover:scale-[1.02] shadow-md shadow-brand-500/10 flex items-center gap-1.5 ml-auto">
+              <i data-lucide="play" class="w-3 h-3"></i>
+              <span>Initiate Action</span>
+            </button>
+          `;
+        }
+
+        tr.innerHTML = `
+          <td class="py-3.5 px-5">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center font-bold text-slate-300 group-hover:border-brand-500/30 transition-all">
+                ${m.name.charAt(0)}
+              </div>
+              <div>
+                <a href="#" onclick="openDetailsDrawer('${m.id}', event)" class="font-bold text-white hover:text-brand-400 transition-colors flex items-center gap-1.5">
+                  ${m.name}
+                  <i data-lucide="external-link" class="w-3 h-3 text-slate-600 opacity-0 group-hover:opacity-100 transition-opacity"></i>
+                </a>
+                <span class="inline-block mt-0.5 px-1.5 py-0.2 text-[9px] rounded font-bold ${tierColor}">
+                  ${m.tier}
+                </span>
+              </div>
+            </div>
+          </td>
+          <td class="py-3.5 px-5">
+            <div class="flex items-center gap-2.5">
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold tracking-wide uppercase ${riskColor}">
+                ${meta.level}
+              </span>
+              <div class="flex items-center gap-1">
+                <span class="text-white font-extrabold text-sm">${meta.score}</span>
+                <span class="text-slate-600 text-[10px]">/100</span>
+              </div>
+            </div>
+          </td>
+          <td class="py-3.5 px-5">
+            <div>
+              <p class="font-bold text-slate-200 text-xs">${formatCurrency(m.monthlyVolume)}</p>
+              <div class="flex items-center gap-0.5 text-[10px] mt-0.5 ${momColor} font-semibold">
+                <i data-lucide="${momIcon}" class="w-3.5 h-3.5"></i>
+                <span>${Math.abs(m.momChange).toFixed(1)}% MoM</span>
+              </div>
+            </div>
+          </td>
+          <td class="py-3.5 px-5">
+            <div class="grid grid-cols-2 gap-x-4 gap-y-1 max-w-[200px] text-[10px] text-slate-400">
+              <div class="flex justify-between border-b border-slate-900 pb-0.5">
+                <span>Chargebacks:</span>
+                <strong class="${m.chargebackRate >= 1.5 ? 'text-red-400' : 'text-slate-200'}">${m.chargebackRate}%</strong>
+              </div>
+              <div class="flex justify-between border-b border-slate-900 pb-0.5">
+                <span>Refunds:</span>
+                <strong class="${m.refundRate >= 5.0 ? 'text-red-400' : 'text-slate-200'}">${m.refundRate}%</strong>
+              </div>
+              <div class="flex justify-between pt-0.5">
+                <span>Open Tickets:</span>
+                <strong class="${m.openTickets >= 8 ? 'text-red-400' : 'text-slate-200'}">${m.openTickets}</strong>
+              </div>
+              <div class="flex justify-between pt-0.5">
+                <span>Days Inactive:</span>
+                <strong class="${m.daysSinceLogin >= 30 ? 'text-red-400' : 'text-slate-200'}">${m.daysSinceLogin}d</strong>
+              </div>
+            </div>
+          </td>
+          <td class="py-3.5 px-5 font-semibold text-slate-300">
+            <div class="flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full ${meta.level === 'Critical' ? 'bg-red-500' : meta.level === 'Medium' ? 'bg-amber-500' : 'bg-emerald-500'}"></span>
+              <span class="truncate max-w-[150px]" title="${meta.trigger}">${meta.trigger}</span>
+            </div>
+          </td>
+          <td class="py-3.5 px-5 text-right">
+            <div class="space-y-1.5">
+              <p class="font-semibold text-slate-200 leading-tight">${meta.recommendation}</p>
+              ${actionBtnHTML}
+            </div>
+          </td>
+        `;
+
+        tbody.appendChild(tr);
+      });
+
+      lucide.createIcons();
+    }
+
+    // TABLE HEADER COLUMN SORT TOGGLE
+    function toggleSort(field) {
+      if (currentSortField === field) {
+        currentSortOrder = currentSortOrder === 'asc' ? 'desc' : 'asc';
+      } else {
+        currentSortField = field;
+        currentSortOrder = 'desc';
+      }
+
+      renderTable();
+      showToast(`Sorted table by ${field.toUpperCase()} in ${currentSortOrder.toUpperCase()} order.`);
+    }
+
+    // INITIATE TARGET ACTION HANDLER
+    function executeAction(merchantId, event) {
+      if (event) {
+        event.stopPropagation();
+        event.preventDefault();
+      }
+
+      const merchant = merchants.find(m => m.id === merchantId);
+      if (!merchant) return;
+
+      const randomTicketNum = Math.floor(100000 + Math.random() * 900000);
+      merchant.actionExecuted = true;
+      merchant.ticketId = `TKT-${randomTicketNum}`;
+
+      updateDashboardData();
+      showToast(`Action executed: Created support incident ${merchant.ticketId} for ${merchant.name}.`, 'success');
+
+      // If details drawer is open for this merchant, refresh it
+      if (activeDrawerId === merchantId) {
+        openDetailsDrawer(merchantId);
+      }
+    }
+
+    // UNDO ACTION HANDLER (Used within Drawer Panel for extreme control)
+    function undoAction(merchantId) {
+      const merchant = merchants.find(m => m.id === merchantId);
+      if (!merchant) return;
+
+      merchant.actionExecuted = false;
+      const oldTicket = merchant.ticketId;
+      merchant.ticketId = null;
+
+      updateDashboardData();
+      showToast(`Recalled mitigation task (${oldTicket}) for ${merchant.name}.`, 'info');
+
+      if (activeDrawerId === merchantId) {
+        openDetailsDrawer(merchantId);
+      }
+    }
+
+    // ADD MERCHANT CONTROLLER
+    function openAddMerchantModal() {
+      const modal = document.getElementById('addMerchantModal');
+      modal.classList.remove('opacity-0', 'pointer-events-none');
+      document.getElementById('newMerchantName').focus();
+    }
+
+    function closeAddMerchantModal() {
+      const modal = document.getElementById('addMerchantModal');
+      modal.classList.add('opacity-0', 'pointer-events-none');
+      document.getElementById('addMerchantForm').reset();
+    }
+
+    function submitAddMerchant(e) {
+      e.preventDefault();
+
+      const name = document.getElementById('newMerchantName').value;
+      const tier = document.getElementById('newMerchantTier').value;
+      const volume = parseFloat(document.getElementById('newMerchantVol').value);
+      const momChange = parseFloat(document.getElementById('newMerchantMom').value);
+      const chargebackRate = parseFloat(document.getElementById('newMerchantCbr').value);
+      const refundRate = parseFloat(document.getElementById('newMerchantRfr').value);
+      const openTickets = parseInt(document.getElementById('newMerchantTickets').value);
+      const daysSinceLogin = parseInt(document.getElementById('newMerchantLogin').value);
+
+      const newMerchant = {
+        id: `m-${Date.now()}`,
+        name,
+        tier,
+        monthlyVolume: volume,
+        momChange,
+        chargebackRate,
+        refundRate,
+        openTickets,
+        daysSinceLogin,
+        actionExecuted: false,
+        ticketId: null
+      };
+
+      merchants.push(newMerchant);
+      updateDashboardData();
+      closeAddMerchantModal();
+      showToast(`Successfully enrolled ${name} in active portfolio analysis.`, 'success');
+    }
+
+    // DETAILS DRAWER SYSTEM
+    function openDetailsDrawer(merchantId, event) {
+      if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+
+      const m = merchants.find(curr => curr.id === merchantId);
+      if (!m) return;
+
+      activeDrawerId = merchantId;
+      const meta = getMerchantRiskMetadata(m);
+
+      // Name & Tier
+      document.getElementById('drawerName').innerText = m.name;
+      const tBadge = document.getElementById('drawerTierBadge');
+      tBadge.innerText = m.tier;
+      tBadge.className = `px-2 py-0.5 rounded text-[10px] font-bold ${
+        m.tier === 'Enterprise' ? 'bg-cyan-500/10 text-cyan-400' :
+        m.tier === 'Mid-Market' ? 'bg-brand-500/10 text-brand-400' : 'bg-slate-800 text-slate-300'
+      }`;
+
+      // Score Assessment
+      document.getElementById('drawerScore').innerText = meta.score;
+      const rBadge = document.getElementById('drawerRiskBadge');
+      rBadge.innerText = meta.level;
+      rBadge.className = `px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+        meta.level === 'Critical' ? 'bg-red-500/20 text-red-400' :
+        meta.level === 'Medium' ? 'bg-amber-500/20 text-amber-400' : 'bg-emerald-500/20 text-emerald-400'
+      }`;
+
+      // Blob shadow glow color
+      const blob = document.getElementById('drawerRiskBlob');
+      blob.className = `absolute top-0 right-0 w-24 h-24 rounded-full filter blur-[40px] opacity-25 ${
+        meta.level === 'Critical' ? 'bg-red-500' :
+        meta.level === 'Medium' ? 'bg-amber-500' : 'bg-emerald-500'
+      }`;
+
+      // Progress bars values & classes
+      // MoM Change
+      document.getElementById('drawerMomText').innerText = `${m.momChange > 0 ? '+' : ''}${m.momChange}%`;
+      const momBar = document.getElementById('drawerMomBar');
+      const momPercent = Math.min(Math.max(Math.abs(m.momChange), 5), 100);
+      momBar.style.width = `${momPercent}%`;
+      momBar.className = `h-full ${m.momChange <= -30 ? 'bg-rose-500' : m.momChange <= -10 ? 'bg-amber-500' : 'bg-emerald-500'}`;
+
+      // Chargeback Rate
+      document.getElementById('drawerCbrText').innerText = `${m.chargebackRate}%`;
+      const cbrBar = document.getElementById('drawerCbrBar');
+      const cbrPercent = Math.min((m.chargebackRate / 2.5) * 100, 100);
+      cbrBar.style.width = `${cbrPercent}%`;
+      cbrBar.className = `h-full ${m.chargebackRate >= 1.5 ? 'bg-rose-500' : m.chargebackRate >= 1.0 ? 'bg-amber-500' : 'bg-emerald-500'}`;
+
+      // Refund Rate
+      document.getElementById('drawerRfrText').innerText = `${m.refundRate}%`;
+      const rfrBar = document.getElementById('drawerRfrBar');
+      const rfrPercent = Math.min((m.refundRate / 10.0) * 100, 100);
+      rfrBar.style.width = `${rfrPercent}%`;
+      rfrBar.className = `h-full ${m.refundRate >= 5.0 ? 'bg-rose-500' : m.refundRate >= 3.0 ? 'bg-amber-500' : 'bg-emerald-500'}`;
+
+      // Tickets
+      document.getElementById('drawerTicketsText').innerText = `${m.openTickets} Tickets`;
+      const tktBar = document.getElementById('drawerTicketsBar');
+      const tktPercent = Math.min((m.openTickets / 20.0) * 100, 100);
+      tktBar.style.width = `${tktPercent}%`;
+      tktBar.className = `h-full ${m.openTickets >= 8 ? 'bg-rose-500' : m.openTickets >= 4 ? 'bg-amber-500' : 'bg-emerald-500'}`;
+
+      // Days Since Login
+      document.getElementById('drawerInactivityText').innerText = `${m.daysSinceLogin} Days`;
+      const loginBar = document.getElementById('drawerInactivityBar');
+      const loginPercent = Math.min((m.daysSinceLogin / 60.0) * 100, 100);
+      loginBar.style.width = `${loginPercent}%`;
+      loginBar.className = `h-full ${m.daysSinceLogin >= 30 ? 'bg-rose-500' : m.daysSinceLogin >= 14 ? 'bg-amber-500' : 'bg-emerald-500'}`;
+
+      // Trigger Text descriptions
+      document.getElementById('drawerTriggerTitle').innerText = meta.trigger;
+      document.getElementById('drawerTriggerDesc').innerText = meta.triggerDesc;
+
+      // Primary Drawer action area button update
+      const actionArea = document.getElementById('drawerActionBtnArea');
+      if (m.actionExecuted) {
+        actionArea.innerHTML = `
+          <div class="p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-lg text-emerald-400 mb-3">
+            <div class="flex items-center gap-2 text-xs font-bold">
+              <i data-lucide="check" class="w-4 h-4"></i>
+              <span>Action Initiated - ${m.ticketId}</span>
+            </div>
+            <p class="text-[10px] text-slate-400 mt-1">Incident reports have been dispatched. Systems are checking merchant status updates.</p>
+          </div>
+          <button onclick="undoAction('${m.id}')" class="w-full py-2 bg-red-600/10 hover:bg-red-600/20 text-red-400 hover:text-red-300 font-semibold rounded-lg border border-red-500/20 text-xs transition-colors flex items-center justify-center gap-1.5">
+            <i data-lucide="undo" class="w-3.5 h-3.5"></i>
+            <span>Cancel Ticket & Reset</span>
+          </button>
+        `;
+      } else {
+        actionArea.innerHTML = `
+          <button onclick="executeAction('${m.id}')" class="w-full py-2.5 bg-brand-600 hover:bg-brand-500 text-white font-bold rounded-lg text-xs shadow-lg shadow-brand-600/25 transition-all flex items-center justify-center gap-1.5">
+            <i data-lucide="play" class="w-3.5 h-3.5"></i>
+            <span>Execute: ${meta.recommendation}</span>
+          </button>
+        `;
+      }
+
+      // Open Panel
+      const drawer = document.getElementById('detailsDrawer');
+      drawer.classList.remove('translate-x-full');
+      
+      lucide.createIcons();
+    }
+
+    function closeDetailsDrawer() {
+      const drawer = document.getElementById('detailsDrawer');
+      drawer.classList.add('translate-x-full');
+      activeDrawerId = null;
+    }
+
+    // TOAST SYSTEM CONTROLLER
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastStack');
+      const toast = document.createElement('div');
+      
+      let borderCol = 'border-slate-800';
+      let icon = 'info';
+      let iconColor = 'text-brand-400';
+      if (type === 'success') {
+        borderCol = 'border-emerald-500/20 shadow-glow-emerald';
+        icon = 'check-circle-2';
+        iconColor = 'text-emerald-400';
+      } else if (type === 'error') {
+        borderCol = 'border-red-500/20 shadow-glow-red';
+        icon = 'alert-triangle';
+        iconColor = 'text-red-400';
+      }
+
+      toast.className = `glass-dark p-3 rounded-xl border ${borderCol} flex items-start gap-2.5 animate-fade-in shadow-2xl`;
+      toast.innerHTML = `
+        <i data-lucide="${icon}" class="w-4 h-4 ${iconColor} mt-0.5 flex-shrink-0"></i>
+        <div class="flex-1">
+          <p class="text-[11px] font-semibold text-slate-100">${message}</p>
+        </div>
+        <button onclick="this.parentElement.remove()" class="text-slate-500 hover:text-white transition-colors">
+          <i data-lucide="x" class="w-3 h-3"></i>
+        </button>
+      `;
+
+      container.appendChild(toast);
+      lucide.createIcons();
+
+      // Automatically vanish after 4s
+      setTimeout(() => {
+        if (toast.parentNode) {
+          toast.remove();
+        }
+      }, 4000);
+    }
+
+    // BASLINE RESET ACTION
+    function resetMockData() {
+      merchants = [...DEFAULT_MERCHANTS.map(m => ({ ...m, actionExecuted: false, ticketId: null }))];
+      updateDashboardData();
+      closeDetailsDrawer();
+      showToast('Baseline mock merchants restored.', 'success');
+    }
+
+    // SIDEBAR NAVIGATION COMING SOON ALERT
+    function showComingSoon(moduleName) {
+      showToast(`Interface extension '${moduleName}' is locked. Simulated production setup only.`, 'info');
+    }
+
+    // RESPONSIVE SIDEBAR MOBILE TOGGLE
+    function toggleMobileSidebar() {
+      const overlay = document.getElementById('mobileSidebar');
+      const content = document.getElementById('mobileSidebarContent');
+      
+      if (overlay.classList.contains('opacity-0')) {
+        overlay.classList.remove('opacity-0', 'pointer-events-none');
+        content.classList.remove('-translate-x-full');
+      } else {
+        overlay.classList.add('opacity-0', 'pointer-events-none');
+        content.classList.add('-translate-x-full');
+      }
+    }
+
+    // THEME CONTROLLER TOGGLE
+    function toggleDarkMode() {
+      const html = document.querySelector('html');
+      const body = document.querySelector('body');
+      
+      if (html.classList.contains('dark')) {
+        html.classList.remove('dark');
+        // Apply light classes to body
+        body.classList.remove('bg-darkBg', 'text-slate-100');
+        body.classList.add('bg-slate-50', 'text-slate-800');
+        showToast('Light visual mode enabled.');
+      } else {
+        html.classList.add('dark');
+        body.classList.remove('bg-slate-50', 'text-slate-800');
+        body.classList.add('bg-darkBg', 'text-slate-100');
+        showToast('Dark visual mode enabled.');
+      }
+    }
+  </script>
+</body>
+</html>
